@@ -49,12 +49,12 @@ const ld = [
     </header>
 
     <div class="prose">
-      <p>CVAT is very good at marking <em>where</em> things are in a video: boxes, polygons, skeletons. It is much less comfortable when the question is <em>when</em>. The moment someone stands up, starts to turn, or sits down is a single frame, and in CVAT that is a tag you place by stepping through frames and reading numbers.</p>
-      <p>I built a plugin for exactly that kind of label, for example the phases of a clinical mobility test such as the Timed Up and Go. It makes event annotation feel like working in a video editor: <a href={repo}>Event Timeline for CVAT</a>.</p>
+      <p>CVAT is very good at marking <em>where</em> things are in a video: boxes, polygons, skeletons. It is much less comfortable when the question is <em>when</em>. The moment an action starts or ends is a single frame, and in CVAT that is a tag you place by stepping through frames and reading numbers.</p>
+      <p>I built a plugin for exactly that kind of label. It makes event annotation feel like working in a video editor: <a href={repo}>Event Timeline for CVAT</a>.</p>
     </div>
 
     <figure class="wide">
-      <Image src={shot} alt="The Event Timeline panel docked under the CVAT canvas: one row per event label, a ruler in frames and seconds, and a marker being dragged to frame 187." widths={[900, 1600]} sizes="(max-width: 980px) 92vw, 900px" />
+      <Image src={shot} alt="The Event Timeline panel docked under the CVAT canvas: one row per event label, a ruler in frames and seconds, and a marker being dragged to frame 159." widths={[900, 1600]} sizes="(max-width: 980px) 92vw, 900px" />
       <figcaption>The timeline docks under the CVAT canvas. Each row is a tag label and each marker is one event. Dragging a marker scrubs the video.</figcaption>
     </figure>
 
@@ -81,7 +81,7 @@ services:
       <p>The README also covers the Helm chart and building against another CVAT version.</p>
 
       <h2>Where it fits</h2>
-      <p>Anything where the label is a moment and not a region: gait and mobility tests, sports actions, surgical phases, assembly steps, or the start and end frames for temporal action localization datasets. It is MIT-licensed and currently built for CVAT v2.84.0. It is not affiliated with CVAT.ai.</p>
+      <p>Anything where the label is a moment and not a region: sports actions, assembly steps, the phases of a procedure, or the start and end frames for temporal action localization datasets. It is MIT-licensed and currently built for CVAT v2.84.0. It is not affiliated with CVAT.ai.</p>
     </div>
 
     <footer class="end">
