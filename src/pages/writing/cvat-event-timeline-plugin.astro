@@ -1,0 +1,114 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { writing } from '../../data/profile';
+import shot from '../../assets/writing/cvat-timeline.png';
+
+const url = 'https://hect.dev/writing/cvat-event-timeline-plugin';
+const entry = writing.find((w) => w.url === url)!;
+const draft = !!entry.draft;
+const date = new Date(entry.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const repo = 'https://github.com/hectorandac/cvat-event-timeline';
+const seoTitle = 'CVAT Timeline Plugin: Frame-Accurate Event and Action Annotation for Video';
+const seoDescription = 'An open-source CVAT plugin that shows frame tags as draggable markers on a video timeline, for temporal event and action annotation. Docker image, Compose and Helm install.';
+const og = await getImage({ src: shot, width: 1200, height: 630, fit: 'cover', position: 'bottom', format: 'png' });
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: entry.title, description: seoDescription,
+    image: new URL(og.src, Astro.site).href, datePublished: `${entry.date}T00:00:00Z`, dateModified: new Date().toISOString(),
+    mainEntityOfPage: url, url, inLanguage: 'en',
+    author: { '@type': 'Person', name: 'Hector Andres Acosta Pozo', url: 'https://hect.dev' },
+    keywords: ['CVAT', 'CVAT plugin', 'video annotation', 'timeline', 'event annotation', 'temporal action annotation', 'action recognition dataset', 'frame tags', 'data labeling', 'computer vision'],
+    isBasedOn: repo,
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: 'Event Timeline for CVAT', description: seoDescription,
+    codeRepository: repo, programmingLanguage: 'TypeScript', license: 'https://opensource.org/licenses/MIT', version: '0.1.0',
+    runtimePlatform: 'CVAT v2.84.0', author: { '@type': 'Person', name: 'Hector Andres Acosta Pozo', url: 'https://hect.dev' },
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hect.dev/' },
+      { '@type': 'ListItem', position: 2, name: 'Writing', item: 'https://hect.dev/#writing' },
+      { '@type': 'ListItem', position: 3, name: entry.title, item: url },
+    ],
+  },
+];
+---
+<Base title={seoTitle} socialTitle={entry.title} extraLd={ld} description={seoDescription} image={og.src} imageAlt="The Event Timeline panel docked under the CVAT canvas, with one row per event label and a marker being dragged" ogType="article" publishedTime={`${entry.date}T00:00:00Z`} noindex={draft}>
+  <Header />
+  <main id="main" class="wrap article">
+    <header class="head">
+      <p class="eyebrow">Writing{draft && ' · Draft'}</p>
+      <h1>{entry.title}</h1>
+      <p class="dek">An open-source plugin that turns CVAT's frame tags into markers you drag along a video timeline.</p>
+      <p class="by muted">Hector Andres Acosta Pozo · <time datetime={entry.date}>{date}</time> · 3 min read</p>
+    </header>
+
+    <div class="prose">
+      <p>CVAT is very good at marking <em>where</em> things are in a video: boxes, polygons, skeletons. It is much less comfortable when the question is <em>when</em>. The moment someone stands up, starts to turn, or sits down is a single frame, and in CVAT that is a tag you place by stepping through frames and reading numbers.</p>
+      <p>I built a plugin for exactly that kind of label, for example the phases of a clinical mobility test such as the Timed Up and Go. It makes event annotation feel like working in a video editor: <a href={repo}>Event Timeline for CVAT</a>.</p>
+    </div>
+
+    <figure class="wide">
+      <Image src={shot} alt="The Event Timeline panel docked under the CVAT canvas: one row per event label, a ruler in frames and seconds, and a marker being dragged to frame 187." widths={[900, 1600]} sizes="(max-width: 980px) 92vw, 900px" />
+      <figcaption>The timeline docks under the CVAT canvas. Each row is a tag label and each marker is one event. Dragging a marker scrubs the video.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h2>What it does</h2>
+      <ul>
+        <li><strong>A timeline panel</strong> under the workspace, with one row per tag label, a ruler in frames and seconds, a playhead and zoom.</li>
+        <li><strong>Drag to place.</strong> Drag a marker and the frame follows live. Release, and the tag moves to that frame.</li>
+        <li><strong>Scrub and add.</strong> Click or drag on the ruler to scrub. Double-click a row to add an event there.</li>
+        <li><strong>Keyboard.</strong> Keys 1 to 9 set that label's event at the current frame, the arrow keys nudge the selected event, and Delete removes it.</li>
+        <li><strong>An overview on CVAT's own slider:</strong> a colored tick for every event.</li>
+      </ul>
+
+      <h2>Events are ordinary CVAT tags</h2>
+      <p>The plugin adds no new data model. An event is a CVAT tag on a frame, and every edit goes through CVAT's annotation API. That means undo and redo work, the events are saved with the job, and they export in every format CVAT already supports. Tags created by a model or imported through the API show up as markers ready to adjust, so a model can propose the events and a person only corrects them.</p>
+
+      <h2>Install</h2>
+      <p>CVAT compiles plugins into its UI, so the plugin ships as a UI image that matches your CVAT server version. With Docker Compose, add an override file next to CVAT's own:</p>
+      <pre><code>{`# docker-compose.event-timeline.yml
+services:
+  cvat_ui:
+    image: ghcr.io/hectorandac/cvat-ui-event-timeline:v2.84.0-0.1.0`}</code></pre>
+      <pre><code>docker compose -f docker-compose.yml -f docker-compose.event-timeline.yml up -d</code></pre>
+      <p>The README also covers the Helm chart and building against another CVAT version.</p>
+
+      <h2>Where it fits</h2>
+      <p>Anything where the label is a moment and not a region: gait and mobility tests, sports actions, surgical phases, assembly steps, or the start and end frames for temporal action localization datasets. It is MIT-licensed and currently built for CVAT v2.84.0. It is not affiliated with CVAT.ai.</p>
+    </div>
+
+    <footer class="end">
+      <a class="btn primary" href={repo}>Event Timeline for CVAT on GitHub →</a>
+      <a class="btn" href="/#writing">More writing</a>
+    </footer>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .article { --measure: 700px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(48px, 8vw, 96px); display: flex; flex-direction: column; align-items: center; }
+  .article > * { width: 100%; max-width: var(--measure); }
+  .article > .wide { max-width: 900px; }
+  .head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+  .head h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.03em; }
+  .dek { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.45; color: var(--ink-muted); }
+  .by { font-size: 14px; }
+  .prose { font-size: clamp(17px, 1.6vw, 18px); line-height: 1.7; }
+  .prose p, .prose ul { margin: 0 0 1.1em; }
+  .prose h2 { font-size: clamp(22px, 3vw, 28px); margin: 1.8em 0 0.6em; }
+  .prose li { margin: 0.35em 0; }
+  .prose strong { color: var(--ink); }
+  .prose pre { background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 14px; margin: 0 0 1.1em; }
+  .prose code { font-family: var(--mono); }
+  figure { margin: 12px 0 36px; display: flex; flex-direction: column; gap: 10px; }
+  figure :global(img) { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); }
+  figcaption { font-size: 14px; line-height: 1.5; color: var(--ink-subtle); max-width: var(--measure); }
+  .end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+</style>

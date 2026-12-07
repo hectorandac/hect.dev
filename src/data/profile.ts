@@ -135,9 +135,24 @@ export const projects = [
     stack: ['TensorFlow', 'Python'],
     repo: 'https://github.com/hectorandac/Rock-Paper-Scissor-AI-Game',
   },
+  {
+    name: 'Event Timeline for CVAT',
+    image: 'projects/cvat-timeline.png',
+    text: 'Open-source CVAT plugin for frame-accurate event annotation: frame tags become draggable markers on a video timeline, saved as ordinary CVAT tags.',
+    stack: ['TypeScript', 'React', 'CVAT', 'Docker', 'GitHub Actions'],
+    repo: 'https://github.com/hectorandac/cvat-event-timeline',
+    post: '/writing/cvat-event-timeline-plugin',
+  },
 ];
 
 export const writing: { title: string; date: string; text: string; url: string; image: string; draft?: boolean }[] = [
+  {
+    title: 'A timeline for CVAT: marking when things happen in a video',
+    date: '2026-12-07',
+    text: "An open-source plugin that turns CVAT's frame tags into markers you drag along a video timeline, for event and action annotation.",
+    url: 'https://hect.dev/writing/cvat-event-timeline-plugin',
+    image: 'writing/cvat-timeline.png',
+  },
   {
     title: 'I pruned a YOLO detector and measured what it bought on three kinds of hardware',
     date: '2026-12-07',
