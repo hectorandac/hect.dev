@@ -65,10 +65,10 @@ export const experience = [
 export const research = [
   {
     title: 'Gated YOLO',
-    kind: 'MSc thesis',
-    text: 'Learned channel gates that prune YOLOv6 for edge deployment: 12% fewer MACs at 1.3 mAP below the unpruned detector on VOC, with TensorRT FP16 and QAT INT8.',
-    url: 'https://github.com/hectorandac/Gated-YOLO',
-    linkLabel: 'Code',
+    kind: 'arXiv:2612.06692, 2026',
+    text: 'Learned channel gates that prune YOLOv6: 12% fewer MACs for 1.4 mAP on VOC, with latency measured on desktop GPUs, a Jetson Orin Nano and a TX2.',
+    url: 'https://hect.dev/research/gated-yolo-static-masks',
+    linkLabel: 'Paper',
   },
   {
     title: 'A scene-specific object detection system utilizing the advantages of fixed-location cameras',
@@ -138,6 +138,13 @@ export const projects = [
 ];
 
 export const writing: { title: string; date: string; text: string; url: string; image: string; draft?: boolean }[] = [
+  {
+    title: 'I pruned a YOLO detector and measured what it bought on three kinds of hardware',
+    date: '2026-12-07',
+    text: 'A learned mask removes 12% of YOLOv6-N for 1.4 mAP. Whether that makes anything faster depends on the device.',
+    url: 'https://hect.dev/writing/gated-yolo-what-pruning-buys',
+    image: 'writing/gated-yolo.png',
+  },
   {
     title: "I'm not a designer, so I ran an AI design council",
     date: '2026-11-26',

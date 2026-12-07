@@ -1,0 +1,79 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import card from '../../assets/research/gated-yolo-2026.png';
+import fig from '../../assets/writing/gated-yolo/devices.png';
+
+const arxiv = 'https://arxiv.org/abs/2612.06692';
+const pdf = 'https://arxiv.org/pdf/2612.06692';
+const code = 'https://github.com/hectorandac/Gated-YOLO/tree/v2-exp';
+const title = 'From Dynamic Gating to Static Masks: Learned Channel Pruning for YOLO, Measured from Consumer GPUs to the Edge';
+const authors = ['Hector Andres Acosta Pozo', 'Soon Ki Jung'];
+const summary = 'Learned channel pruning for YOLOv6, with latency and energy measured on consumer GPUs, a Jetson Orin Nano and a Jetson TX2. arXiv preprint 2612.06692.';
+const og = await getImage({ src: card, width: 1200, height: 630, format: 'png' });
+const bibtex = `@article{acosta2026gatedyolo,
+  title   = {From Dynamic Gating to Static Masks: Learned Channel Pruning for YOLO, Measured from Consumer GPUs to the Edge},
+  author  = {Acosta Pozo, Hector Andres and Jung, Soon Ki},
+  journal = {arXiv preprint arXiv:2612.06692},
+  year    = {2026}
+}`;
+const ld = {
+  '@context': 'https://schema.org', '@type': 'ScholarlyArticle', headline: title, name: title,
+  author: authors.map((name) => ({ '@type': 'Person', name })), datePublished: '2026-12-04',
+  publisher: { '@type': 'Organization', name: 'arXiv' }, identifier: 'arXiv:2612.06692', sameAs: arxiv, url: arxiv,
+};
+---
+<Base title={`${title} · Hector Acosta`} description={summary} image={og.src} imageAlt="Latency reduction against compute reduction per device, and energy per image on the Jetson TX2" ogType="article" publishedTime="2026-12-04T00:00:00Z">
+  <Header />
+  <main id="main" class="wrap post">
+    <p class="eyebrow">Research · arXiv preprint · December 2026</p>
+    <h1>{title}</h1>
+    <p class="authors"><strong>{authors[0]}</strong>, {authors[1]} <span class="muted">(Kyungpook National University)</span></p>
+    <p class="muted cite">arXiv:2612.06692 [cs.CV], 2026. 36 pages, 5 figures, 20 tables.</p>
+    <div class="cta">
+      <a class="btn primary" href={arxiv}>Read on arXiv →</a>
+      <a class="btn" href={pdf}>PDF</a>
+      <a class="btn" href={code}>Code and logs</a>
+      <a class="btn" href="/writing/gated-yolo-what-pruning-buys">Short version</a>
+    </div>
+    <h2>Summary</h2>
+    <p>Detectors on fixed cameras run every channel of a network trained for all scenes. This work learns which channels a deployment can drop and measures what removing them buys on consumer GPUs, a Jetson Orin Nano and a Jetson TX2, for YOLOv6-N, S and M.</p>
+    <h2>Findings</h2>
+    <ul>
+      <li>One learned logit per channel, trained under a gradual budget, gives a static mask that is removed exactly from the weights. On VOC, YOLOv6-N keeps 62.1 mAP@0.5:0.95 at 12% fewer MACs (63.5 unpruned). Magnitude pruning to the same MACs reaches 42.</li>
+      <li>Dynamic per-image gating, where the work started, is a negative result: the gating network costs 2.6 times YOLOv6-N and its masks lose 7 to 14 points.</li>
+      <li>With quantization-aware training, INT8 engines of the pruned S and M models lose 0.8 and 0.9 points against floating point.</li>
+      <li>Latency depends on the device: no gain on consumer GPUs at batch 1, 1.5 to 7% on the Orin Nano in FP16, and up to 13% with up to 15% less energy per image on the TX2.</li>
+      <li>On the fixed-camera dataset ROAD-SEC, one static mask removes 24% of the MACs for 1.2 mAP.</li>
+    </ul>
+    <figure>
+      <Image src={fig} alt="Left: latency reduction against MAC reduction for the pruned models on the Jetson TX2 and two desktop GPUs. Right: board energy per image on the TX2 in FP16." widths={[700, 1400]} sizes="(max-width: 760px) 92vw, 720px" />
+      <figcaption>Figure from the paper. (a) Latency reduction against MAC reduction; the desktop GPUs stay near zero. (b) Board energy per image on the Jetson TX2 in FP16.</figcaption>
+    </figure>
+    <h2>Cite</h2>
+    <pre><code>{bibtex}</code></pre>
+    <div class="cta">
+      <a class="btn" href="/#research">More research</a>
+    </div>
+  </main>
+  <Footer />
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</Base>
+
+<style>
+  .post { max-width: 760px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(48px, 8vw, 96px); display: flex; flex-direction: column; gap: 14px; }
+  .post h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.18; letter-spacing: -0.02em; margin: 0; }
+  .post h2 { font-size: 18px; margin: 18px 0 0; }
+  .post p { margin: 0; }
+  .post ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .authors { font-size: 17px; }
+  .cite { font-size: 14px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  figure { margin: 14px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  figure :global(img) { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #fff; }
+  figcaption { font-size: 14px; line-height: 1.5; color: var(--ink-subtle); }
+  pre { background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; margin: 0; }
+  pre code { font-family: var(--mono); }
+</style>

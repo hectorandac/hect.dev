@@ -1,0 +1,120 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { writing } from '../../data/profile';
+import card from '../../assets/research/gated-yolo-2026.png';
+import fig from '../../assets/writing/gated-yolo/devices.png';
+
+const url = 'https://hect.dev/writing/gated-yolo-what-pruning-buys';
+const entry = writing.find((w) => w.url === url)!;
+const draft = !!entry.draft;
+const date = new Date(entry.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const arxiv = 'https://arxiv.org/abs/2612.06692';
+const code = 'https://github.com/hectorandac/Gated-YOLO/tree/v2-exp';
+const seoTitle = 'YOLO Channel Pruning: What It Buys on Desktop GPUs, Jetson Orin Nano and TX2';
+const seoDescription = 'A learned mask removes 12% of YOLOv6-N for 1.4 mAP. Whether that makes inference faster depends on the device: measured on desktop GPUs, a Jetson Orin Nano and a Jetson TX2.';
+const og = await getImage({ src: card, width: 1200, height: 630, format: 'png' });
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: entry.title, description: seoDescription,
+    image: new URL(og.src, Astro.site).href, datePublished: `${entry.date}T00:00:00Z`, dateModified: new Date().toISOString(),
+    mainEntityOfPage: url, url, inLanguage: 'en',
+    author: { '@type': 'Person', name: 'Hector Andres Acosta Pozo', url: 'https://hect.dev' },
+    keywords: ['YOLO', 'channel pruning', 'model compression', 'TensorRT', 'Jetson Orin Nano', 'Jetson TX2', 'edge AI', 'object detection', 'INT8 quantization'],
+    isBasedOn: arxiv,
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hect.dev/' },
+      { '@type': 'ListItem', position: 2, name: 'Writing', item: 'https://hect.dev/#writing' },
+      { '@type': 'ListItem', position: 3, name: entry.title, item: url },
+    ],
+  },
+];
+---
+<Base title={seoTitle} socialTitle={entry.title} extraLd={ld} description={seoDescription} image={og.src} imageAlt="Latency reduction against compute reduction per device, and energy per image on the Jetson TX2" ogType="article" publishedTime={`${entry.date}T00:00:00Z`} noindex={draft}>
+  <Header />
+  <main id="main" class="wrap article">
+    <header class="head">
+      <p class="eyebrow">Writing{draft && ' · Draft'}</p>
+      <h1>{entry.title}</h1>
+      <p class="dek">A learned mask removes 12% of YOLOv6-N for 1.4 mAP. Whether that makes anything faster depends on the device.</p>
+      <p class="by muted">Hector Andres Acosta Pozo · <time datetime={entry.date}>{date}</time> · 3 min read</p>
+    </header>
+
+    <div class="prose">
+      <p>My master's thesis was about making an object detector skip work it does not need. A camera fixed on one street never sees most of what the network was trained for, so a small side network would look at each image and switch channels off.</p>
+      <p>This year I went back and measured it properly. The result is a preprint, <a href={arxiv}>arXiv:2612.06692</a>, written with Prof. Soon Ki Jung at Kyungpook National University. This post is the short version.</p>
+
+      <h2>The dynamic idea does not survive measurement</h2>
+      <p>The side network costs 2.6 times as much as the YOLOv6-N it is meant to save, and the masks it produces lose 7 to 14 points of accuracy. The paper reports that as a negative result.</p>
+
+      <h2>A fixed mask works</h2>
+      <p>One learned value per channel, trained under a budget that tightens gradually, decides which channels stay. The mask is folded into the weights and the closed channels are removed for real, so the pruned network is an ordinary smaller network.</p>
+      <p>On VOC, YOLOv6-N keeps 62.1 mAP against 63.5 with 12% less compute. Magnitude pruning to the same size reaches 42.</p>
+
+      <h2>What you get back depends on the device</h2>
+      <p>This is the part I did not expect, and it is most of the paper.</p>
+      <table>
+        <thead><tr><th>Device</th><th>What the pruned model gains</th></tr></thead>
+        <tbody>
+          <tr><td>Desktop GPU, batch 1</td><td>Nothing</td></tr>
+          <tr><td>Jetson Orin Nano, FP16</td><td>1.5 to 7% faster</td></tr>
+          <tr><td>Jetson TX2, FP16</td><td>Up to 13% faster, up to 15% less energy per image</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Desktop GPU.</strong> A nano detector at batch 1 is limited by the cost of launching work on the GPU, not by the arithmetic.</li>
+        <li><strong>Orin Nano.</strong> The gain is small in FP16. In INT8 the pruned nano model has to be aligned to multiples of 32 channels just to tie the unpruned one.</li>
+        <li><strong>TX2.</strong> The older board is limited by compute, so removing compute helps.</li>
+      </ul>
+    </div>
+
+    <figure class="wide">
+      <Image src={fig} alt="Left: latency reduction against MAC reduction for the pruned models on the Jetson TX2 and two desktop GPUs. Right: board energy per image on the TX2 in FP16." widths={[900, 1800]} sizes="(max-width: 980px) 92vw, 900px" />
+      <figcaption>From the paper. (a) Latency reduction against MAC reduction: the TX2 points rise with the compute removed, and the desktop GPUs (gray) stay near zero. (b) Board energy per image on the TX2 in FP16.</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h2>Fixed cameras</h2>
+      <p>On ROAD-SEC, a dataset of fixed road cameras, one mask for all cameras removes 24% of the compute for 1.2 mAP. A separate mask per camera removes no more.</p>
+
+      <h2>What I take from it</h2>
+      <p>Counting operations is not measuring speed. The same pruned model is a clear win on one board and nearly useless on another, and the only way to know is to run it there. That is what I am working on next: choosing what to remove from latency measured on the target device.</p>
+      <p>The paper, code, logs and the scripts for both Jetson boards are public.</p>
+    </div>
+
+    <footer class="end">
+      <a class="btn primary" href={arxiv}>Read the paper on arXiv →</a>
+      <a class="btn" href={code}>Code and logs</a>
+      <a class="btn" href="/research/gated-yolo-static-masks">Paper summary</a>
+      <a class="btn" href="/#writing">More writing</a>
+    </footer>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .article { --measure: 700px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(48px, 8vw, 96px); display: flex; flex-direction: column; align-items: center; }
+  .article > * { width: 100%; max-width: var(--measure); }
+  .article > .wide { max-width: 900px; }
+  .head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+  .head h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.03em; }
+  .dek { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.45; color: var(--ink-muted); }
+  .by { font-size: 14px; }
+  .prose { font-size: clamp(17px, 1.6vw, 18px); line-height: 1.7; }
+  .prose p, .prose ul { margin: 0 0 1.1em; }
+  .prose h2 { font-size: clamp(22px, 3vw, 28px); margin: 1.8em 0 0.6em; }
+  .prose li { margin: 0.35em 0; }
+  .prose strong { color: var(--ink); }
+  .prose table { border-collapse: collapse; margin: 0 0 1.3em; font-size: 15px; width: 100%; }
+  .prose th, .prose td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--hairline); }
+  .prose th { color: var(--ink); font-weight: 600; }
+  figure { margin: 12px 0 36px; display: flex; flex-direction: column; gap: 10px; }
+  figure :global(img) { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #fff; }
+  figcaption { font-size: 14px; line-height: 1.5; color: var(--ink-subtle); max-width: var(--measure); }
+  .end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+</style>
