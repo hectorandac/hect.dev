@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { writing } from '../../data/profile';
+
+const url = 'https://hect.dev/writing/yolo26-jetson-tx2-tensorrt';
+const entry = writing.find((w) => w.url === url)!;
+const draft = !!entry.draft;
+const date = new Date(entry.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const seoTitle = 'YOLO26 on Jetson TX2: TensorRT 8.2 FP16 Export, Build and Latency';
+const seoDescription = 'How to run YOLO26 on a Jetson TX2 with JetPack 4.6 and TensorRT 8.2: ONNX export, trtexec FP16 build, a timing method that repeats, and measured latency for YOLO26-N and S.';
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'TechArticle', headline: entry.title, description: seoDescription,
+    datePublished: `${entry.date}T00:00:00Z`, dateModified: new Date().toISOString(), mainEntityOfPage: url, url, inLanguage: 'en',
+    author: { '@type': 'Person', name: 'Hector Andres Acosta Pozo', url: 'https://hect.dev' },
+    keywords: ['YOLO26', 'Jetson TX2', 'TensorRT 8.2', 'JetPack 4.6', 'trtexec', 'FP16', 'ONNX export', 'edge AI', 'object detection', 'latency benchmark'],
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://hect.dev/' },
+      { '@type': 'ListItem', position: 2, name: 'Writing', item: 'https://hect.dev/#writing' },
+      { '@type': 'ListItem', position: 3, name: entry.title, item: url },
+    ],
+  },
+];
+---
+<Base title={seoTitle} socialTitle={entry.title} extraLd={ld} description={seoDescription} ogType="article" publishedTime={`${entry.date}T00:00:00Z`} noindex={draft}>
+  <Header />
+  <main id="main" class="wrap article">
+    <header class="head">
+      <p class="eyebrow">Writing{draft && ' · Draft'}</p>
+      <h1>{entry.title}</h1>
+      <p class="dek">The TX2 stops at JetPack 4.6 and TensorRT 8.2. YOLO26 still exports, builds and runs on it without changes. Here are the commands and the numbers.</p>
+      <p class="by muted">Hector Andres Acosta Pozo · <time datetime={entry.date}>{date}</time> · 3 min read</p>
+    </header>
+
+    <div class="prose">
+      <p>The Jetson TX2 is old hardware: its last software release is JetPack 4.6, with TensorRT 8.2, CUDA 10.2 and Python 3.6. I expected a detector released years later to need workarounds there. It did not.</p>
+
+      <h2>Setup</h2>
+      <table>
+        <tbody>
+          <tr><td>Board</td><td>Jetson TX2, power mode MAXN, clocks fixed with <code>jetson_clocks</code></td></tr>
+          <tr><td>Software</td><td>JetPack 4.6.6, TensorRT 8.2.1, CUDA 10.2</td></tr>
+          <tr><td>Models</td><td>YOLO26-N and YOLO26-S, 640 px, batch 1</td></tr>
+          <tr><td>Precision</td><td>FP16</td></tr>
+        </tbody>
+      </table>
+
+      <h2>1. Export on another machine</h2>
+      <p>Python 3.6 on the TX2 is too old for current Ultralytics, so export to ONNX on a PC and copy the file over. Opset 17 with simplification parses on TensorRT 8.2 as is:</p>
+      <pre><code>yolo export model=yolo26n.pt format=onnx imgsz=640 opset=17 simplify=True batch=1</code></pre>
+
+      <h2>2. Build the engine on the TX2</h2>
+      <pre><code>{`/usr/src/tensorrt/bin/trtexec --onnx=yolo26n.onnx --fp16 \\
+  --workspace=1024 --saveEngine=yolo26n_fp16.engine`}</code></pre>
+      <p>Engines are tied to the device and the TensorRT version, so build on the board itself. The build takes a few minutes for the nano model.</p>
+
+      <h2>3. Time it so the number repeats</h2>
+      <pre><code>{`sudo nvpmodel -m 0 && sudo jetson_clocks
+/usr/src/tensorrt/bin/trtexec --loadEngine=yolo26n_fp16.engine \\
+  --warmUp=3000 --duration=15 --useSpinWait`}</code></pre>
+      <ul>
+        <li><strong>Fix the clocks first.</strong> Without <code>jetson_clocks</code> the governor changes frequency during the run and the result moves.</li>
+        <li><strong>Warm up, then measure for long enough.</strong> I use 3 seconds of warm-up and 15 seconds of timing, three times, and report the median.</li>
+        <li><strong>Use spin wait.</strong> It removes the scheduler's wake-up delay from each measurement.</li>
+        <li><strong>Compare within one session.</strong> The same engine measured on another day can differ by a few percent, so time the baseline again whenever you compare against it.</li>
+      </ul>
+
+      <h2>What to expect</h2>
+      <table>
+        <thead><tr><th>Model, 640 px, FP16, batch 1</th><th>Median latency</th></tr></thead>
+        <tbody>
+          <tr><td>YOLO26-N</td><td>18.4 ms</td></tr>
+          <tr><td>YOLO26-S</td><td>37.5 ms</td></tr>
+        </tbody>
+      </table>
+      <p>These are engine times from <code>trtexec</code>: inference only, without image decoding, resizing or drawing.</p>
+
+      <h2>Two limits to know about</h2>
+      <ul>
+        <li><strong>No explicit-quantization INT8.</strong> Graphs with quantize and dequantize nodes from quantization-aware training do not run natively on the TX2. Post-training INT8 with a calibration cache is the route there.</li>
+        <li><strong>Old Python.</strong> Anything you run on the board has to work on Python 3.6 with the TensorRT 8.2 bindings, so keep the on-device code small: load the engine, copy the input, execute, copy the output.</li>
+      </ul>
+
+      <p>I measured these while working on pruning detectors for edge devices. The first paper from that work is on <a href="/research/gated-yolo-static-masks">this page</a>, with the scripts for the TX2 and the Orin Nano.</p>
+    </div>
+
+    <footer class="end">
+      <a class="btn primary" href="/research/gated-yolo-static-masks">The pruning paper →</a>
+      <a class="btn" href="/#writing">More writing</a>
+    </footer>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .article { --measure: 700px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(48px, 8vw, 96px); display: flex; flex-direction: column; align-items: center; }
+  .article > * { width: 100%; max-width: var(--measure); }
+  .head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+  .head h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.03em; }
+  .dek { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.45; color: var(--ink-muted); }
+  .by { font-size: 14px; }
+  .prose { font-size: clamp(17px, 1.6vw, 18px); line-height: 1.7; }
+  .prose p, .prose ul { margin: 0 0 1.1em; }
+  .prose h2 { font-size: clamp(22px, 3vw, 28px); margin: 1.8em 0 0.6em; }
+  .prose li { margin: 0.35em 0; }
+  .prose strong { color: var(--ink); }
+  .prose table { border-collapse: collapse; margin: 0 0 1.3em; font-size: 15px; width: 100%; }
+  .prose th, .prose td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  .prose th { color: var(--ink); font-weight: 600; }
+  .prose pre { background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 14px; margin: 0 0 1.1em; }
+  .prose code { font-family: var(--mono); font-size: 0.9em; }
+  .end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+</style>

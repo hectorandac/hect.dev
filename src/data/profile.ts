@@ -147,6 +147,14 @@ export const projects = [
 
 export const writing: { title: string; date: string; text: string; url: string; image: string; draft?: boolean }[] = [
   {
+    title: 'YOLO26 on a Jetson TX2: TensorRT 8.2, FP16, and what to expect',
+    date: '2026-12-07',
+    text: 'The TX2 stops at JetPack 4.6 and TensorRT 8.2. YOLO26 still exports, builds and runs on it without changes.',
+    url: 'https://hect.dev/writing/yolo26-jetson-tx2-tensorrt',
+    image: 'writing/gated-yolo.png',
+    draft: true,
+  },
+  {
     title: 'A timeline for CVAT: marking when things happen in a video',
     date: '2026-12-07',
     text: "An open-source plugin that turns CVAT's frame tags into markers you drag along a video timeline, for event and action annotation.",
