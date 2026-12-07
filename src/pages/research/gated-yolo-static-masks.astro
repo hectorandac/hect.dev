@@ -38,6 +38,12 @@ const ld = {
       <a class="btn" href={code}>Code and logs</a>
       <a class="btn" href="/writing/gated-yolo-what-pruning-buys">Short version</a>
     </div>
+    <figure>
+      <video controls preload="none" playsinline poster="/media/gated-yolo-tx2.jpg" width="1280" height="720">
+        <source src="/media/gated-yolo-tx2.mp4" type="video/mp4" />
+      </video>
+      <figcaption>Unpruned and pruned YOLOv6-N side by side on a Jetson TX2 (TensorRT FP16, 512 px), with the inference time measured for every frame: 8.3 ms against 7.8 ms. Frames from ROAD-SEC; the view is cropped and only vehicle and person boxes are drawn.</figcaption>
+    </figure>
     <h2>Summary</h2>
     <p>Detectors on fixed cameras run every channel of a network trained for all scenes. This work learns which channels a deployment can drop and measures what removing them buys on consumer GPUs, a Jetson Orin Nano and a Jetson TX2, for YOLOv6-N, S and M.</p>
     <h2>Findings</h2>
@@ -73,6 +79,7 @@ const ld = {
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
   figure { margin: 14px 0 0; display: flex; flex-direction: column; gap: 8px; }
   figure :global(img) { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #fff; }
+  figure video { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #0d0e12; }
   figcaption { font-size: 14px; line-height: 1.5; color: var(--ink-subtle); }
   pre { background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; margin: 0; }
   pre code { font-family: var(--mono); }

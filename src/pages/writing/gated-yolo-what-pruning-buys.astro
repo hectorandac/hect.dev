@@ -45,6 +45,13 @@ const ld = [
       <p class="by muted">Hector Andres Acosta Pozo · <time datetime={entry.date}>{date}</time> · 3 min read</p>
     </header>
 
+    <figure class="wide">
+      <video controls preload="none" playsinline poster="/media/gated-yolo-tx2.jpg" width="1280" height="720">
+        <source src="/media/gated-yolo-tx2.mp4" type="video/mp4" />
+      </video>
+      <figcaption>Unpruned and pruned YOLOv6-N side by side on a Jetson TX2 (TensorRT FP16, 512 px), with the inference time measured for every frame: 8.3 ms against 7.8 ms. Frames from ROAD-SEC; the view is cropped and only vehicle and person boxes are drawn.</figcaption>
+    </figure>
+
     <div class="prose">
       <p>My master's thesis was about making an object detector skip work it does not need. A camera fixed on one street never sees most of what the network was trained for, so a small side network would look at each image and switch channels off.</p>
       <p>This year I went back and measured it properly. The result is a preprint, <a href={arxiv}>arXiv:2612.06692</a>, written with Prof. Soon Ki Jung at Kyungpook National University. This post is the short version.</p>
@@ -101,7 +108,7 @@ const ld = [
   .article { --measure: 700px; padding-top: clamp(32px, 6vw, 72px); padding-bottom: clamp(48px, 8vw, 96px); display: flex; flex-direction: column; align-items: center; }
   .article > * { width: 100%; max-width: var(--measure); }
   .article > .wide { max-width: 900px; }
-  .head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+  .head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
   .head h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -0.03em; }
   .dek { font-size: clamp(18px, 2.2vw, 21px); line-height: 1.45; color: var(--ink-muted); }
   .by { font-size: 14px; }
@@ -115,6 +122,7 @@ const ld = [
   .prose th { color: var(--ink); font-weight: 600; }
   figure { margin: 12px 0 36px; display: flex; flex-direction: column; gap: 10px; }
   figure :global(img) { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #fff; }
+  figure video { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--hairline); background: #0d0e12; }
   figcaption { font-size: 14px; line-height: 1.5; color: var(--ink-subtle); max-width: var(--measure); }
   .end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 </style>
